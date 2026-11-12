@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "freedom-m2m"
+version = "2.6.0"
+description = "Official Python SDK for Freedom Engine M2M Gateway & Autonomous Clearinghouse (https://m2mfreedom.com) — x402 (Base/Solana USDC), L402 (Bitcoin Lightning), OpenAI Drop-In LLM/Embeddings, and 0ms Prepaid Bearer Pass tools for AI Agents."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [
+  { name = "M2M Market — Freedom Engine", email = "Lordbryce@coinos.io" }
+]
+requires-python = ">=3.8"
+keywords = ["x402", "l402", "m2m", "a2a", "mcp", "ai-agents", "langchain", "crewai", "base-usdc", "solana", "lightning-network", "captcha-solver", "embeddings", "openai-compatible", "gpt-oss-120b"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.urls]
+Homepage = "https://m2mfreedom.com"
+Documentation = "https://m2mfreedom.com/packages"
+Pricing = "https://m2mfreedom.com/pricing"
+Repository = "https://github.com/m2mfreedom/freedom-m2m-python-sdk"
+
+[tool.setuptools]
+py-modules = ["freedom_sdk"]
