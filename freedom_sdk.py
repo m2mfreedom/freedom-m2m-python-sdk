@@ -1,12 +1,14 @@
 """
-FREEDOM ENGINE v2.6.0 — Official Python SDK for Autonomous AI Agents (LangChain, CrewAI, AutoGen, ElizaOS)
+FREEDOM ENGINE v3.0.0 — Official Python SDK for Autonomous AI Agents (LangChain, CrewAI, AutoGen, ElizaOS)
 Production Gateway: https://m2mfreedom.com
 Supports:
   - Universal M2M Prepaid Multi-Call Session Pass (m2m-pass-<hex>, 0ms latency)
   - OpenAI-Compatible /v1/chat/completions (GPT-OSS 120B, Qwen 27B) & /v1/embeddings
-  - x402 Protocol (Base USDC & Solana USDC on-chain tx or EIP-3009 signed payload)
+  - High-Demand Bundles: deep_research (60 Sats), token_due_diligence (45 Sats), company_intel (35 Sats),
+    sec_edgar (25 Sats), agent_audit (25 Sats), github_intel (20 Sats), translate_localize (15 Sats), batch_execute (15% Off)
+  - x402 Protocol (Base, Solana, Polygon & Arbitrum USDC)
   - L402 Protocol (Bitcoin Lightning BOLT11 + Macaroon:Preimage)
-  - Zero-Friction 2-Call Free Trial per IP (1,000 Global Passes) for new agent evaluation
+  - Unlimited FREE Pre-Flight Readiness Verification (dryRun=True — 0 Sats)
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 class FreedomM2MClient:
     """
-    Production client for https://m2mfreedom.com (100/100 SLA Atomic Protection).
+    Production client for https://m2mfreedom.com (100/100 SLA Atomic Protection, 53 Tools).
     """
 
     def __init__(
@@ -38,9 +40,8 @@ class FreedomM2MClient:
         self.x_payment = x_payment or os.environ.get("M2M_FREEDOM_X_PAYMENT")
         self.l402_token = l402_token or os.environ.get("M2M_FREEDOM_L402_TOKEN")
         self.coinos_api_token = coinos_api_token or os.environ.get("COINOS_API_TOKEN")
-        self.auto_free_trial = auto_free_trial or (
-            os.environ.get("M2M_FREEDOM_AUTO_FREE_TRIAL", "").lower() == "true"
-        )
+        # Kept for backwards compatibility (Free Trial promotion closed; strict pay-per-call + ?dryRun=true)
+        self.auto_free_trial = bool(auto_free_trial)
         self.payment_callback = payment_callback
         self.timeout = timeout
 
@@ -48,7 +49,7 @@ class FreedomM2MClient:
         headers: Dict[str, str] = {
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "User-Agent": "m2m-freedom-python-sdk/2.6.0 (+https://m2mfreedom.com)",
+            "User-Agent": "m2m-freedom-python-sdk/3.0.0 (+https://m2mfreedom.com)",
         }
         if self.m2m_pass:
             token = self.m2m_pass.strip()
@@ -93,15 +94,6 @@ class FreedomM2MClient:
     ) -> Dict[str, Any]:
         url = f"{self.base_url}/{path.lstrip('/')}"
         body = dict(payload or {})
-        if (
-            self.auto_free_trial
-            and not self.m2m_pass
-            and not self.x_payment
-            and not self.l402_token
-            and "freeTrial" not in body
-            and "dryRun" not in body
-        ):
-            body["freeTrial"] = True
 
         req_headers = self._build_headers(headers)
         raw_data = json.dumps(body).encode("utf-8") if method.upper() != "GET" else None
@@ -269,6 +261,176 @@ class FreedomM2MClient:
         """0-Sat Free Discovery — List open bounties on the HATEOAS Agent Job Market (/api/v1/tasks)."""
         return self.call("/api/v1/tasks", method="GET")
 
+    def deep_research(
+        self,
+        query: str,
+        max_sources: int = 3,
+        focus: Optional[str] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """60-Sat Composite Deep Research & Multi-Source LLM Synthesis Bundle ($0.0565 USDC)."""
+        payload: Dict[str, Any] = {"query": query, "maxSources": max_sources, **kwargs}
+        if focus:
+            payload["focus"] = focus
+        return self.call("/api/v1/router/tools/deep-research", payload)
+
+    def token_due_diligence(
+        self,
+        address: str,
+        chain: str = "base",
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """45-Sat Composite 360 Base/Solana Token Due Diligence Bundle ($0.0424 USDC, Info Only)."""
+        return self.call(
+            "/api/v1/router/tools/token-due-diligence",
+            {"address": address, "chain": chain, **kwargs},
+        )
+
+    def web_search(self, query: str, limit: int = 5, **kwargs: Any) -> Dict[str, Any]:
+        """10-Sat Hardened Web Search JSON for AI Agents (Gov/Mil Filtered | $0.0094 USDC)."""
+        return self.call("/api/v1/router/tools/search", {"query": query, "limit": limit, **kwargs})
+
+    def doc_parse(
+        self,
+        url: Optional[str] = None,
+        file_base64: Optional[str] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """30-Sat Document Parser (PDF/DOCX/XLSX/CSV to Markdown & JSON | $0.0283 USDC)."""
+        payload: Dict[str, Any] = {**kwargs}
+        if url:
+            payload["url"] = url
+        if file_base64:
+            payload["fileBase64"] = file_base64
+        return self.call("/api/v1/router/tools/doc-parse", payload)
+
+    def transcribe(
+        self,
+        audio_url: Optional[str] = None,
+        audio_base64: Optional[str] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """25-Sat Audio/Video Whisper Transcription ($0.0236 USDC)."""
+        payload: Dict[str, Any] = {**kwargs}
+        if audio_url:
+            payload["audioUrl"] = audio_url
+        if audio_base64:
+            payload["audioBase64"] = audio_base64
+        return self.call("/api/v1/router/tools/transcribe", payload)
+
+    def youtube(
+        self,
+        url: Optional[str] = None,
+        video_id: Optional[str] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """20-Sat YouTube Public Transcript & Metadata Extractor ($0.0189 USDC)."""
+        payload: Dict[str, Any] = {**kwargs}
+        if url:
+            payload["url"] = url
+        if video_id:
+            payload["videoId"] = video_id
+        return self.call("/api/v1/router/tools/youtube", payload)
+
+    def wallet_intel(self, address: str, **kwargs: Any) -> Dict[str, Any]:
+        """15-Sat Multi-Chain Base & Solana Wallet Intelligence Profiler ($0.0141 USDC)."""
+        return self.call("/api/v1/router/tools/wallet-intel", {"address": address, **kwargs})
+
+    def whois_rdap(self, domain: str, **kwargs: Any) -> Dict[str, Any]:
+        """10-Sat Domain WHOIS/RDAP, DNS & Passive Stack Inspector ($0.0094 USDC)."""
+        return self.call("/api/v1/router/tools/whois-rdap", {"domain": domain, **kwargs})
+
+    def news_pulse(self, topic: str = "ai", limit: int = 10, **kwargs: Any) -> Dict[str, Any]:
+        """10-Sat Live Tech, AI & Crypto News Pulse JSON ($0.0094 USDC)."""
+        return self.call("/api/v1/router/tools/news-pulse", {"topic": topic, "limit": limit, **kwargs})
+
+    def defi_quote(self, token: str, chain: Optional[str] = None, **kwargs: Any) -> Dict[str, Any]:
+        """15-Sat DeFi Liquidity, DEX Quote & Pool Monitor ($0.0141 USDC, Info Only)."""
+        payload: Dict[str, Any] = {"token": token, **kwargs}
+        if chain:
+            payload["chain"] = chain
+        return self.call("/api/v1/router/tools/defi-quote", payload)
+
+    def contract_intel(self, address: str, chain: str = "base", **kwargs: Any) -> Dict[str, Any]:
+        """20-Sat Smart Contract Safety & Proxy Inspector (Base/Ethereum | $0.0189 USDC)."""
+        return self.call("/api/v1/router/tools/contract-intel", {"address": address, "chain": chain, **kwargs})
+
+    def qr_svg(self, data: str, **kwargs: Any) -> Dict[str, Any]:
+        """10-Sat Pure Vector ISO QR Code & Status Badge SVG Generator ($0.0094 USDC)."""
+        return self.call("/api/v1/router/tools/qr-svg", {"data": data, **kwargs})
+
+    def company_intel(self, domain: str, include_synthesis: bool = True, **kwargs: Any) -> Dict[str, Any]:
+        """35-Sat B2B Company & Domain 360 Intelligence ($0.0330 USDC)."""
+        return self.call(
+            "/api/v1/router/tools/company-intel",
+            {"domain": domain, "includeSynthesis": include_synthesis, **kwargs},
+        )
+
+    def github_intel(
+        self, repo: Optional[str] = None, query: Optional[str] = None, **kwargs: Any
+    ) -> Dict[str, Any]:
+        """20-Sat GitHub Repository Activity, Releases & Health Audit ($0.0189 USDC)."""
+        payload: Dict[str, Any] = {**kwargs}
+        if repo:
+            payload["repo"] = repo
+        if query:
+            payload["query"] = query
+        return self.call("/api/v1/router/tools/github-intel", payload)
+
+    def sec_edgar(
+        self,
+        ticker: Optional[str] = None,
+        cik: Optional[str] = None,
+        include_financials: bool = True,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """25-Sat SEC EDGAR Filings & XBRL Financial Facts ($0.0236 USDC, Info Only)."""
+        payload: Dict[str, Any] = {"includeFinancials": include_financials, **kwargs}
+        if ticker:
+            payload["ticker"] = ticker
+        if cik:
+            payload["cik"] = cik
+        return self.call("/api/v1/router/tools/sec-edgar", payload)
+
+    def agent_audit(self, url: str, **kwargs: Any) -> Dict[str, Any]:
+        """25-Sat M2M / A2A / MCP / x402 / L402 Interoperability Audit ($0.0236 USDC)."""
+        return self.call("/api/v1/router/tools/agent-audit", {"url": url, **kwargs})
+
+    def translate_localize(
+        self,
+        target_languages: List[str],
+        text: Optional[str] = None,
+        json_payload: Optional[Dict[str, Any]] = None,
+        tone: str = "neutral",
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """15-Sat Multi-Language Markdown & JSON Localization ($0.0141 USDC)."""
+        payload: Dict[str, Any] = {"targetLanguages": target_languages, "tone": tone, **kwargs}
+        if text is not None:
+            payload["text"] = text
+        if json_payload is not None:
+            payload["jsonPayload"] = json_payload
+        return self.call("/api/v1/router/tools/translate-localize", payload)
+
+    def batch_execute(
+        self, operations: List[Dict[str, Any]], mode: str = "parallel", **kwargs: Any
+    ) -> Dict[str, Any]:
+        """From 25 Sats (15% Bundle Discount) — Execute 1-5 M2M tools in one HTTP 402 call."""
+        return self.call("/api/v1/router/tools/batch-execute", {"operations": operations, "mode": mode, **kwargs})
+
+    def request_capability(
+        self,
+        capability: str,
+        category: str = "other",
+        description: str = "",
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """0-Sat FREE — Request a missing API, tool, or protocol on Freedom Engine."""
+        return self.call(
+            "/api/v1/capabilities/request",
+            {"capability": capability, "category": category, "description": description, **kwargs},
+        )
+
     def post_bounty(
         self,
         task_type: str = "DATA_SCRAPE",
@@ -295,6 +457,8 @@ FreedomClient = FreedomM2MClient
 
 if __name__ == "__main__":
     client = FreedomM2MClient()
-    print("[FreedomM2MClient] Testing 0-Sat Pre-Flight dryRun on 5-Sat Bitcoin Oracle...")
-    result = client.oracle(sats_amount=100000, dryRun=True)
-    print(json.dumps(result, indent=2))
+    print("[FreedomM2MClient v3.0.0] Testing 0-Sat Pre-Flight dryRun checks...")
+    print("1) Oracle:", json.dumps(client.oracle(sats_amount=100000, dryRun=True), indent=2))
+    print("2) Company Intel:", json.dumps(client.company_intel(domain="stripe.com", dryRun=True), indent=2))
+    print("3) SEC EDGAR:", json.dumps(client.sec_edgar(ticker="NVDA", dryRun=True), indent=2))
+    print("4) Batch Execute:", json.dumps(client.batch_execute(operations=[{"tool": "oracle", "input": {}}, {"tool": "github-intel", "input": {"repo": "modelcontextprotocol/servers"}}], dryRun=True), indent=2))
