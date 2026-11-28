@@ -495,6 +495,56 @@ class FreedomM2MClient:
             payload["existingToken"] = existing_token
         return self.call("/api/v1/router/loyalty/redeem", payload)
 
+    def polymarket_odds(self, query: str = "", limit: int = 6, **kwargs: Any) -> Dict[str, Any]:
+        """10-Sat Live Polymarket Prediction Market Odds & 24h Volume ($0.0094 USDC)."""
+        return self.call("/api/v1/router/tools/polymarket-odds", {"query": query, "limit": limit, **kwargs})
+
+    def base_gas_tx(self, tx_hash: Optional[str] = None, name: Optional[str] = None, **kwargs: Any) -> Dict[str, Any]:
+        """5-Sat Base L2 Live Gas Fee Estimator, Basename Lookup & Tx Decoder ($0.0050 USDC)."""
+        payload: Dict[str, Any] = {**kwargs}
+        if tx_hash:
+            payload["txHash"] = tx_hash
+        if name:
+            payload["name"] = name
+        return self.call("/api/v1/router/tools/base-gas-tx", payload)
+
+    def yield_radar(
+        self, chain: str = "Base", symbol: Optional[str] = None, stablecoin_only: bool = False, limit: int = 8, **kwargs: Any
+    ) -> Dict[str, Any]:
+        """15-Sat DeFi Yield & APY Radar for Base, Solana & Ethereum via DeFiLlama ($0.0141 USDC)."""
+        payload: Dict[str, Any] = {"chain": chain, "stablecoinOnly": stablecoin_only, "limit": limit, **kwargs}
+        if symbol:
+            payload["symbol"] = symbol
+        return self.call("/api/v1/router/tools/yield-radar", payload)
+
+    def funding_rates(self, symbol: Optional[str] = None, limit: int = 10, **kwargs: Any) -> Dict[str, Any]:
+        """15-Sat Perp Funding Rates & Long/Short Crowding Radar via Hyperliquid ($0.0141 USDC)."""
+        payload: Dict[str, Any] = {"limit": limit, **kwargs}
+        if symbol:
+            payload["symbol"] = symbol
+        return self.call("/api/v1/router/tools/funding-rates", payload)
+
+    def farcaster_pulse(self, chain: str = "base", query: str = "clanker virtuals", limit: int = 8, **kwargs: Any) -> Dict[str, Any]:
+        """15-Sat Base, Farcaster & Clanker Ecosystem Token Pulse ($0.0141 USDC)."""
+        return self.call("/api/v1/router/tools/farcaster-pulse", {"chain": chain, "query": query, "limit": limit, **kwargs})
+
+    def tarot_oracle(
+        self, spread: str = "three_card", question: str = "", language: Optional[str] = None, **kwargs: Any
+    ) -> Dict[str, Any]:
+        """10-Sat Major Arcana Tarot Draw & Numerology Oracle EN/ES ($0.0094 USDC)."""
+        payload: Dict[str, Any] = {"spread": spread, "question": question, **kwargs}
+        if language:
+            payload["language"] = language
+        return self.call("/api/v1/router/tools/tarot-oracle", payload)
+
+    def sports_scores(self, league: str = "nba", limit: int = 10, **kwargs: Any) -> Dict[str, Any]:
+        """10-Sat Live Global Sports Scoreboard via ESPN ($0.0094 USDC)."""
+        return self.call("/api/v1/router/tools/sports-scores", {"league": league, "limit": limit, **kwargs})
+
+    def fx_remittance(self, amount: float = 100, from_cur: str = "USD", to_cur: str = "MXN", **kwargs: Any) -> Dict[str, Any]:
+        """5-Sat Live USD/MXN/EUR Fiat + USDC + BTC/Sats FX Calculator ($0.0050 USDC)."""
+        return self.call("/api/v1/router/tools/fx-remittance", {"amount": amount, "from": from_cur, "to": to_cur, **kwargs})
+
     def request_capability(
         self,
         capability: str,

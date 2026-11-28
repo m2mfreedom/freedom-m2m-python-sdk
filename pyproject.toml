@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "freedom-m2m"
-version = "3.1.0"
-description = "Official Python SDK for Freedom Engine M2M Gateway (https://m2mfreedom.com) — 60 HTTP 402 AI Tools with Automatic 5-25% Loyalty Cashback & up to +30% Prepaid Bonuses (Daily Brief, Monitor Watch Diff, Social Pulse, Weather Geo, /v1/images/generations, Horoscope, Deep Research, Token DD, Company Intel, SEC EDGAR, Batch Execute 15% Off, 120B LLM, CAPTCHA) via x402 (Base/Solana/Polygon/Arbitrum USDC) & L402 Lightning."
+version = "3.2.0"
+description = "Official Python SDK for Freedom Engine M2M Gateway (https://m2mfreedom.com) — 68 HTTP 402 AI Tools via Coinbase CDP x402 Facilitator (Bazaar-Ready) & L402 Lightning + 5-25% Loyalty Cashback: Polymarket Odds, Base Gas/Tx, DeFi Yield Radar, Funding Rates, Farcaster Pulse, Daily Brief, Monitor Diff, Social Pulse, Weather, /v1/images/generations, Horoscope, Tarot, Sports, FX/MXN & 120B LLM."
 readme = "README.md"
 license = { text = "MIT" }
 authors = [
