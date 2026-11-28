@@ -418,6 +418,83 @@ class FreedomM2MClient:
         """From 25 Sats (15% Bundle Discount) — Execute 1-5 M2M tools in one HTTP 402 call."""
         return self.call("/api/v1/router/tools/batch-execute", {"operations": operations, "mode": mode, **kwargs})
 
+    def daily_brief(self, language: str = "en", focus: str = "all", **kwargs: Any) -> Dict[str, Any]:
+        """20-Sat Cron-Ready Daily AI/Crypto/Macro Intelligence Brief ($0.0189 USDC)."""
+        return self.call("/api/v1/router/tools/daily-brief", {"language": language, "focus": focus, **kwargs})
+
+    def monitor_watch(
+        self,
+        target: str = "",
+        target_type: str = "url",
+        action: str = "check",
+        namespace: Optional[str] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """15-Sat Stateful URL/GitHub/Token Change & Diff Monitor ($0.0141 USDC)."""
+        payload: Dict[str, Any] = {"action": action, "targetType": target_type, "target": target, **kwargs}
+        if namespace:
+            payload["namespace"] = namespace
+        return self.call("/api/v1/router/tools/monitor-watch", payload)
+
+    def social_pulse(self, topic: str, limit: int = 6, **kwargs: Any) -> Dict[str, Any]:
+        """25-Sat Live HackerNews/Reddit/GitHub Social & Sentiment Radar ($0.0236 USDC)."""
+        return self.call("/api/v1/router/tools/social-pulse", {"topic": topic, "limit": limit, **kwargs})
+
+    def weather_geo(
+        self, city: Optional[str] = None, days: int = 3, units: str = "metric", **kwargs: Any
+    ) -> Dict[str, Any]:
+        """10-Sat Global Live Weather, 7-Day Forecast & Timezone Geo Intel ($0.0094 USDC)."""
+        payload: Dict[str, Any] = {"days": days, "units": units, **kwargs}
+        if city:
+            payload["city"] = city
+        return self.call("/api/v1/router/tools/weather-geo", payload)
+
+    def image_gen(
+        self, prompt: str, size: str = "1024x1024", style: str = "card", fmt: str = "svg", **kwargs: Any
+    ) -> Dict[str, Any]:
+        """20-Sat OpenAI-Compatible Visual Card, Infographic & SVG/PNG Generator (/v1/images/generations)."""
+        return self.call(
+            "/v1/images/generations",
+            {"prompt": prompt, "size": size, "style": style, "format": fmt, **kwargs},
+        )
+
+    def horoscope(
+        self,
+        sign: Optional[str] = None,
+        birth_date: Optional[str] = None,
+        period: str = "daily",
+        language: Optional[str] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """10-Sat Daily/Weekly/Monthly Astrological Horoscope & Lunar Transit Brief (EN/ES | $0.0094 USDC)."""
+        payload: Dict[str, Any] = {"period": period, **kwargs}
+        if sign:
+            payload["sign"] = sign
+        if birth_date:
+            payload["birthDate"] = birth_date
+        if language:
+            payload["language"] = language
+        return self.call("/api/v1/router/tools/horoscope", payload)
+
+    def loyalty_status(self, identifier: Optional[str] = None) -> Dict[str, Any]:
+        """0-Sat FREE — Inspect Frequent Agent Club tiers (5% cashback, 10-25% auto-discount, +10%-30% top-up bonuses)."""
+        if identifier:
+            return self.call(f"/api/v1/router/loyalty/{identifier}", method="GET")
+        return self.call("/api/v1/router/loyalty", method="GET")
+
+    def redeem_cashback(
+        self, wallet: Optional[str] = None, m2m_pass: Optional[str] = None, existing_token: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """0-Sat FREE — Convert >= 20 Sats of accrued loyalty cashback into a 0ms Prepaid Session Pass."""
+        payload: Dict[str, Any] = {}
+        if wallet:
+            payload["wallet"] = wallet
+        if m2m_pass:
+            payload["m2mPass"] = m2m_pass
+        if existing_token:
+            payload["existingToken"] = existing_token
+        return self.call("/api/v1/router/loyalty/redeem", payload)
+
     def request_capability(
         self,
         capability: str,
