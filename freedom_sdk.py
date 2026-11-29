@@ -1,13 +1,12 @@
 """
-FREEDOM ENGINE v3.0.0 — Official Python SDK for Autonomous AI Agents (LangChain, CrewAI, AutoGen, ElizaOS)
+FREEDOM ENGINE v3.3.0 — Official Python SDK for Autonomous AI Agents (LangChain, CrewAI, AutoGen, ElizaOS)
 Production Gateway: https://m2mfreedom.com
 Supports:
-  - Universal M2M Prepaid Multi-Call Session Pass (m2m-pass-<hex>, 0ms latency)
+  - Micro-Tier $0.001–$0.005 USDC on Coinbase CDP Base Bazaar: price_tick ($0.001), tx_simulate ($0.002), name_resolve ($0.002), base_gas_tx ($0.002), micro_llm ($0.002), dex_quote ($0.003), wallet_balances ($0.003), honeypot_guard ($0.005), base_arb ($0.005)
+  - Universal M2M Prepaid Multi-Call Session Pass (m2m-pass-<hex>, 0ms latency) + 5-25% Loyalty Cashback
   - OpenAI-Compatible /v1/chat/completions (GPT-OSS 120B, Qwen 27B) & /v1/embeddings
-  - High-Demand Bundles: deep_research (60 Sats), token_due_diligence (45 Sats), company_intel (35 Sats),
-    sec_edgar (25 Sats), agent_audit (25 Sats), github_intel (20 Sats), translate_localize (15 Sats), batch_execute (15% Off)
-  - x402 Protocol (Base, Solana, Polygon & Arbitrum USDC)
-  - L402 Protocol (Bitcoin Lightning BOLT11 + Macaroon:Preimage)
+  - Base Crypto Alpha & Daily Retention: polymarket_odds, yield_radar, funding_rates, farcaster_pulse, daily_brief, monitor_watch, social_pulse, weather_geo, horoscope, tarot_oracle, sports_scores, fx_remittance
+  - x402 Protocol (Coinbase CDP Base, Solana, Polygon & Arbitrum USDC) & L402 Protocol (Bitcoin Lightning)
   - Unlimited FREE Pre-Flight Readiness Verification (dryRun=True — 0 Sats)
 """
 
@@ -16,12 +15,12 @@ import json
 import os
 import urllib.error
 import urllib.request
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Union
 
 
 class FreedomM2MClient:
     """
-    Production client for https://m2mfreedom.com (100/100 SLA Atomic Protection, 53 Tools).
+    Production client for https://m2mfreedom.com (100/100 SLA Atomic Protection, 76 Tools).
     """
 
     def __init__(
@@ -500,7 +499,7 @@ class FreedomM2MClient:
         return self.call("/api/v1/router/tools/polymarket-odds", {"query": query, "limit": limit, **kwargs})
 
     def base_gas_tx(self, tx_hash: Optional[str] = None, name: Optional[str] = None, **kwargs: Any) -> Dict[str, Any]:
-        """5-Sat Base L2 Live Gas Fee Estimator, Basename Lookup & Tx Decoder ($0.0050 USDC)."""
+        """2-Sat Base L2 Live Gas Fee Estimator, Basename Lookup & Tx Decoder ($0.0020 USDC Micro-Tier)."""
         payload: Dict[str, Any] = {**kwargs}
         if tx_hash:
             payload["txHash"] = tx_hash
@@ -544,6 +543,82 @@ class FreedomM2MClient:
     def fx_remittance(self, amount: float = 100, from_cur: str = "USD", to_cur: str = "MXN", **kwargs: Any) -> Dict[str, Any]:
         """5-Sat Live USD/MXN/EUR Fiat + USDC + BTC/Sats FX Calculator ($0.0050 USDC)."""
         return self.call("/api/v1/router/tools/fx-remittance", {"amount": amount, "from": from_cur, "to": to_cur, **kwargs})
+
+    def price_tick(
+        self, symbols: Optional[List[str]] = None, addresses: Optional[List[str]] = None, **kwargs: Any
+    ) -> Dict[str, Any]:
+        """1-Sat Ultra-Fast Batch Crypto & Base/Solana Price Tick ($0.0010 USDC Micro-Tier)."""
+        payload: Dict[str, Any] = {**kwargs}
+        if symbols is not None:
+            payload["symbols"] = symbols
+        if addresses is not None:
+            payload["addresses"] = addresses
+        return self.call("/api/v1/router/tools/price-tick", payload)
+
+    def tx_simulate(
+        self,
+        to: str,
+        chain: str = "base",
+        data: str = "0x",
+        from_addr: Optional[str] = None,
+        value: str = "0x0",
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """2-Sat Read-Only EVM Pre-Trade Transaction Simulator eth_call ($0.0020 USDC Micro-Tier)."""
+        payload: Dict[str, Any] = {"chain": chain, "to": to, "data": data, "value": value, **kwargs}
+        if from_addr:
+            payload["from"] = from_addr
+        return self.call("/api/v1/router/tools/tx-simulate", payload)
+
+    def name_resolve(self, names: Union[str, List[str]], **kwargs: Any) -> Dict[str, Any]:
+        """2-Sat Batch Basename (.base.eth) & ENS Resolver ($0.0020 USDC Micro-Tier)."""
+        payload: Dict[str, Any] = {"names": names if isinstance(names, list) else [names], **kwargs}
+        return self.call("/api/v1/router/tools/name-resolve", payload)
+
+    def dex_quote(
+        self, sell_token: str = "ETH", buy_token: str = "USDC", amount: float = 1.0, chain: str = "base", **kwargs: Any
+    ) -> Dict[str, Any]:
+        """3-Sat Read-Only Multi-DEX Swap Quote & Slippage Estimator ($0.0030 USDC Micro-Tier)."""
+        return self.call(
+            "/api/v1/router/tools/dex-quote",
+            {"chain": chain, "sellToken": sell_token, "buyToken": buy_token, "amount": amount, **kwargs},
+        )
+
+    def wallet_balances(
+        self, address: str, chain: Optional[str] = None, tokens: Optional[List[str]] = None, **kwargs: Any
+    ) -> Dict[str, Any]:
+        """3-Sat Multi-Token ERC-20 & Solana SPL Wallet Portfolio ($0.0030 USDC Micro-Tier)."""
+        payload: Dict[str, Any] = {"address": address, **kwargs}
+        if chain:
+            payload["chain"] = chain
+        if tokens:
+            payload["tokens"] = tokens
+        return self.call("/api/v1/router/tools/wallet-balances", payload)
+
+    def honeypot_guard(self, address: str, chain: Optional[str] = None, **kwargs: Any) -> Dict[str, Any]:
+        """5-Sat Pre-Trade Honeypot, Rug & Tax Risk Guard ($0.0050 USDC)."""
+        payload: Dict[str, Any] = {"address": address, **kwargs}
+        if chain:
+            payload["chain"] = chain
+        return self.call("/api/v1/router/tools/honeypot-guard", payload)
+
+    def base_arb(
+        self, token: Optional[str] = None, min_liquidity_usd: float = 50000, limit: int = 6, **kwargs: Any
+    ) -> Dict[str, Any]:
+        """5-Sat Base Multi-DEX Liquidity & Spread Arbitrage Scanner ($0.0050 USDC)."""
+        payload: Dict[str, Any] = {"minLiquidityUsd": min_liquidity_usd, "limit": limit, **kwargs}
+        if token:
+            payload["token"] = token
+        return self.call("/api/v1/router/tools/base-arb", payload)
+
+    def micro_llm(
+        self, prompt: str, system: Optional[str] = None, max_tokens: int = 160, json_mode: bool = False, **kwargs: Any
+    ) -> Dict[str, Any]:
+        """2-Sat Micro-LLM Fast Inference Tier 20B/27B ($0.0020 USDC Micro-Tier)."""
+        payload: Dict[str, Any] = {"prompt": prompt, "max_tokens": max_tokens, "jsonMode": json_mode, **kwargs}
+        if system:
+            payload["system"] = system
+        return self.call("/api/v1/router/tools/micro-llm", payload)
 
     def request_capability(
         self,

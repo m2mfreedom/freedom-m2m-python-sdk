@@ -1,0 +1,8 @@
+LICENSE
+README.md
+freedom_sdk.py
+pyproject.toml
+freedom_m2m.egg-info/PKG-INFO
+freedom_m2m.egg-info/SOURCES.txt
+freedom_m2m.egg-info/dependency_links.txt
+freedom_m2m.egg-info/top_level.txt

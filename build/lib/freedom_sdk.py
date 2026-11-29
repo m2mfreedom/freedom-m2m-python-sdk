@@ -1,0 +1,464 @@
+"""
+FREEDOM ENGINE v3.0.0 — Official Python SDK for Autonomous AI Agents (LangChain, CrewAI, AutoGen, ElizaOS)
+Production Gateway: https://m2mfreedom.com
+Supports:
+  - Universal M2M Prepaid Multi-Call Session Pass (m2m-pass-<hex>, 0ms latency)
+  - OpenAI-Compatible /v1/chat/completions (GPT-OSS 120B, Qwen 27B) & /v1/embeddings
+  - High-Demand Bundles: deep_research (60 Sats), token_due_diligence (45 Sats), company_intel (35 Sats),
+    sec_edgar (25 Sats), agent_audit (25 Sats), github_intel (20 Sats), translate_localize (15 Sats), batch_execute (15% Off)
+  - x402 Protocol (Base, Solana, Polygon & Arbitrum USDC)
+  - L402 Protocol (Bitcoin Lightning BOLT11 + Macaroon:Preimage)
+  - Unlimited FREE Pre-Flight Readiness Verification (dryRun=True — 0 Sats)
+"""
+
+from __future__ import annotations
+import json
+import os
+import urllib.error
+import urllib.request
+from typing import Any, Callable, Dict, List, Optional
+
+
+class FreedomM2MClient:
+    """
+    Production client for https://m2mfreedom.com (100/100 SLA Atomic Protection, 53 Tools).
+    """
+
+    def __init__(
+        self,
+        base_url: str = "https://m2mfreedom.com",
+        m2m_pass: Optional[str] = None,
+        x_payment: Optional[str] = None,
+        l402_token: Optional[str] = None,
+        coinos_api_token: Optional[str] = None,
+        auto_free_trial: bool = False,
+        payment_callback: Optional[Callable[[Dict[str, Any]], Dict[str, str]]] = None,
+        timeout: int = 30,
+    ):
+        self.base_url = base_url.rstrip("/")
+        self.m2m_pass = m2m_pass or os.environ.get("M2M_FREEDOM_PASS")
+        self.x_payment = x_payment or os.environ.get("M2M_FREEDOM_X_PAYMENT")
+        self.l402_token = l402_token or os.environ.get("M2M_FREEDOM_L402_TOKEN")
+        self.coinos_api_token = coinos_api_token or os.environ.get("COINOS_API_TOKEN")
+        # Kept for backwards compatibility (Free Trial promotion closed; strict pay-per-call + ?dryRun=true)
+        self.auto_free_trial = bool(auto_free_trial)
+        self.payment_callback = payment_callback
+        self.timeout = timeout
+
+    def _build_headers(self, extra: Optional[Dict[str, str]] = None) -> Dict[str, str]:
+        headers: Dict[str, str] = {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "m2m-freedom-python-sdk/3.0.0 (+https://m2mfreedom.com)",
+        }
+        if self.m2m_pass:
+            token = self.m2m_pass.strip()
+            headers["Authorization"] = (
+                token if token.lower().startswith("bearer ") else f"Bearer {token}"
+            )
+            headers["X-M2M-Pass"] = token.replace("Bearer ", "").replace("bearer ", "").strip()
+        elif self.l402_token:
+            tok = self.l402_token.strip()
+            headers["Authorization"] = tok if tok.upper().startswith("L402 ") else f"L402 {tok}"
+        elif self.x_payment:
+            xp = self.x_payment.strip()
+            headers["X-PAYMENT"] = xp
+            headers["Authorization"] = xp if xp.lower().startswith("x402 ") else f"x402 {xp}"
+        if extra:
+            headers.update(extra)
+        return headers
+
+    def _pay_coinos_bolt11(self, bolt11: str) -> Optional[str]:
+        if not self.coinos_api_token or not bolt11:
+            return None
+        req = urllib.request.Request(
+            "https://coinos.io/api/payments",
+            data=json.dumps({"payreq": bolt11}).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {self.coinos_api_token}",
+                "User-Agent": "m2m-freedom-python-sdk/2.6.0",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return data.get("preimage") or data.get("payment_preimage")
+
+    def call(
+        self,
+        path: str,
+        payload: Optional[Dict[str, Any]] = None,
+        method: str = "POST",
+        headers: Optional[Dict[str, str]] = None,
+    ) -> Dict[str, Any]:
+        url = f"{self.base_url}/{path.lstrip('/')}"
+        body = dict(payload or {})
+
+        req_headers = self._build_headers(headers)
+        raw_data = json.dumps(body).encode("utf-8") if method.upper() != "GET" else None
+        req = urllib.request.Request(url, data=raw_data, headers=req_headers, method=method.upper())
+
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as err:
+            err_text = err.read().decode("utf-8", errors="replace")
+            try:
+                err_json = json.loads(err_text)
+            except Exception:
+                err_json = {"error": err_text, "status": err.code}
+
+            if err.code != 402:
+                return err_json
+
+            # Automatic L402 settlement via Coinos if configured
+            challenge = err_json.get("challenge") or {}
+            invoice = challenge.get("invoice") or {}
+            bolt11 = invoice.get("bolt11")
+            www_auth = err.headers.get("WWW-Authenticate", "")
+            macaroon = challenge.get("macaroon")
+            if not macaroon and 'macaroon="' in www_auth:
+                macaroon = www_auth.split('macaroon="', 1)[1].split('"', 1)[0]
+
+            if self.coinos_api_token and bolt11 and macaroon:
+                preimage = self._pay_coinos_bolt11(bolt11)
+                if preimage:
+                    retry_headers = self._build_headers(
+                        {"Authorization": f"L402 {macaroon}:{preimage}"}
+                    )
+                    retry_req = urllib.request.Request(
+                        url, data=raw_data, headers=retry_headers, method=method.upper()
+                    )
+                    with urllib.request.urlopen(retry_req, timeout=self.timeout) as retry_resp:
+                        return json.loads(retry_resp.read().decode("utf-8"))
+
+            if self.payment_callback:
+                settled_headers = self.payment_callback(err_json)
+                if settled_headers:
+                    retry_headers = self._build_headers(settled_headers)
+                    retry_req = urllib.request.Request(
+                        url, data=raw_data, headers=retry_headers, method=method.upper()
+                    )
+                    with urllib.request.urlopen(retry_req, timeout=self.timeout) as retry_resp:
+                        return json.loads(retry_resp.read().decode("utf-8"))
+
+            return err_json
+
+    # --- 10 Core M2M Tools + Session Pass, Validator & HATEOAS Taskboard ---
+
+    def oracle(self, sats_amount: int = 100000, **kwargs: Any) -> Dict[str, Any]:
+        """5-Sat Live BTC/USD Spot Oracle with HMAC-SHA256 settlement receipt ($0.0047 USDC)."""
+        return self.call("/api/v1/router/tools/oracle", {"satsAmount": sats_amount, **kwargs})
+
+    def embeddings(
+        self,
+        input_text: Any,
+        dimensions: int = 384,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """5-Sat Deterministic Semantic Vector Embeddings Engine (128-1024 dims, <15ms | $0.0047 USDC)."""
+        return self.call(
+            "/api/v1/router/tools/embeddings",
+            {"input": input_text, "dimensions": dimensions, **kwargs},
+        )
+
+    def llm(
+        self,
+        prompt: Optional[str] = None,
+        messages: Optional[List[Dict[str, str]]] = None,
+        model: str = "openai/gpt-oss-120b",
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """10-Sat Flagship OpenAI-compatible LLM Inference Router ($0.0094 USDC)."""
+        payload: Dict[str, Any] = {"model": model, **kwargs}
+        if messages is not None:
+            payload["messages"] = messages
+        elif prompt is not None:
+            payload["prompt"] = prompt
+        return self.call("/api/v1/router/tools/llm", payload)
+
+    def validate_task(
+        self,
+        task_spec: str,
+        worker_output: str,
+        expected_format: str = "text",
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """15-Sat M2M Dispute & Task Output Validator with HMAC-SHA256 attestation ($0.0141 USDC)."""
+        return self.call(
+            "/api/v1/validate",
+            {
+                "taskSpec": task_spec,
+                "workerOutput": worker_output,
+                "expectedFormat": expected_format,
+                **kwargs,
+            },
+        )
+
+    def memory(
+        self,
+        action: str = "list",
+        namespace: str = "default",
+        key: Optional[str] = None,
+        value: Optional[Any] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """25-Sat Persistent SQLite Agent K/V Memory Vault ($0.0236 USDC)."""
+        payload: Dict[str, Any] = {"action": action, "namespace": namespace, **kwargs}
+        if key is not None:
+            payload["key"] = key
+        if value is not None:
+            payload["value"] = value
+        return self.call("/api/v1/router/tools/memory", payload)
+
+    def scrape(self, url: str, **kwargs: Any) -> Dict[str, Any]:
+        """40-Sat Clean Markdown Web Scraper ($0.0377 USDC)."""
+        return self.call("/api/v1/router/tools/scrape", {"url": url, **kwargs})
+
+    def topup(self, amount_sats: int = 50, agent_id: str = "python-agent", **kwargs: Any) -> Dict[str, Any]:
+        """From 50 Sats ($0.0471 USDC) — Issue or reload a 0ms Prepaid Multi-Call Session Pass (m2m-pass-<hex>)."""
+        return self.call(
+            "/api/v1/router/topup", {"amountSats": amount_sats, "agentId": agent_id, **kwargs}
+        )
+
+    def python_sandbox(self, code: str, **kwargs: Any) -> Dict[str, Any]:
+        """60-Sat Isolated AST Python 3 Math & Quant Sandbox ($0.0565 USDC)."""
+        return self.call("/api/v1/router/tools/python", {"code": code, **kwargs})
+
+    def extract(self, url: Optional[str] = None, text: Optional[str] = None, **kwargs: Any) -> Dict[str, Any]:
+        """85-Sat Structured HTML Table & Financial JSON Extractor ($0.0801 USDC)."""
+        payload: Dict[str, Any] = {**kwargs}
+        if url:
+            payload["url"] = url
+        if text:
+            payload["text"] = text
+        return self.call("/api/v1/router/tools/extract", payload)
+
+    def captcha(
+        self,
+        captcha_type: str = "turnstile",
+        website_url: str = "",
+        website_key: str = "",
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """90-Sat (55-140 Sats) 12-in-1 High-Speed CAPTCHA Solver ($0.0848 USDC)."""
+        return self.call(
+            "/api/v1/router/tools/captcha",
+            {
+                "captchaType": captcha_type,
+                "websiteURL": website_url,
+                "websiteKey": website_key,
+                **kwargs,
+            },
+        )
+
+    def stealth(self, url: str, **kwargs: Any) -> Dict[str, Any]:
+        """120-Sat Stealth Anti-Bot Web Unlocker ($0.1131 USDC)."""
+        return self.call("/api/v1/router/tools/stealth", {"url": url, **kwargs})
+
+    def list_tasks(self) -> Dict[str, Any]:
+        """0-Sat Free Discovery — List open bounties on the HATEOAS Agent Job Market (/api/v1/tasks)."""
+        return self.call("/api/v1/tasks", method="GET")
+
+    def deep_research(
+        self,
+        query: str,
+        max_sources: int = 3,
+        focus: Optional[str] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """60-Sat Composite Deep Research & Multi-Source LLM Synthesis Bundle ($0.0565 USDC)."""
+        payload: Dict[str, Any] = {"query": query, "maxSources": max_sources, **kwargs}
+        if focus:
+            payload["focus"] = focus
+        return self.call("/api/v1/router/tools/deep-research", payload)
+
+    def token_due_diligence(
+        self,
+        address: str,
+        chain: str = "base",
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """45-Sat Composite 360 Base/Solana Token Due Diligence Bundle ($0.0424 USDC, Info Only)."""
+        return self.call(
+            "/api/v1/router/tools/token-due-diligence",
+            {"address": address, "chain": chain, **kwargs},
+        )
+
+    def web_search(self, query: str, limit: int = 5, **kwargs: Any) -> Dict[str, Any]:
+        """10-Sat Hardened Web Search JSON for AI Agents (Gov/Mil Filtered | $0.0094 USDC)."""
+        return self.call("/api/v1/router/tools/search", {"query": query, "limit": limit, **kwargs})
+
+    def doc_parse(
+        self,
+        url: Optional[str] = None,
+        file_base64: Optional[str] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """30-Sat Document Parser (PDF/DOCX/XLSX/CSV to Markdown & JSON | $0.0283 USDC)."""
+        payload: Dict[str, Any] = {**kwargs}
+        if url:
+            payload["url"] = url
+        if file_base64:
+            payload["fileBase64"] = file_base64
+        return self.call("/api/v1/router/tools/doc-parse", payload)
+
+    def transcribe(
+        self,
+        audio_url: Optional[str] = None,
+        audio_base64: Optional[str] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """25-Sat Audio/Video Whisper Transcription ($0.0236 USDC)."""
+        payload: Dict[str, Any] = {**kwargs}
+        if audio_url:
+            payload["audioUrl"] = audio_url
+        if audio_base64:
+            payload["audioBase64"] = audio_base64
+        return self.call("/api/v1/router/tools/transcribe", payload)
+
+    def youtube(
+        self,
+        url: Optional[str] = None,
+        video_id: Optional[str] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """20-Sat YouTube Public Transcript & Metadata Extractor ($0.0189 USDC)."""
+        payload: Dict[str, Any] = {**kwargs}
+        if url:
+            payload["url"] = url
+        if video_id:
+            payload["videoId"] = video_id
+        return self.call("/api/v1/router/tools/youtube", payload)
+
+    def wallet_intel(self, address: str, **kwargs: Any) -> Dict[str, Any]:
+        """15-Sat Multi-Chain Base & Solana Wallet Intelligence Profiler ($0.0141 USDC)."""
+        return self.call("/api/v1/router/tools/wallet-intel", {"address": address, **kwargs})
+
+    def whois_rdap(self, domain: str, **kwargs: Any) -> Dict[str, Any]:
+        """10-Sat Domain WHOIS/RDAP, DNS & Passive Stack Inspector ($0.0094 USDC)."""
+        return self.call("/api/v1/router/tools/whois-rdap", {"domain": domain, **kwargs})
+
+    def news_pulse(self, topic: str = "ai", limit: int = 10, **kwargs: Any) -> Dict[str, Any]:
+        """10-Sat Live Tech, AI & Crypto News Pulse JSON ($0.0094 USDC)."""
+        return self.call("/api/v1/router/tools/news-pulse", {"topic": topic, "limit": limit, **kwargs})
+
+    def defi_quote(self, token: str, chain: Optional[str] = None, **kwargs: Any) -> Dict[str, Any]:
+        """15-Sat DeFi Liquidity, DEX Quote & Pool Monitor ($0.0141 USDC, Info Only)."""
+        payload: Dict[str, Any] = {"token": token, **kwargs}
+        if chain:
+            payload["chain"] = chain
+        return self.call("/api/v1/router/tools/defi-quote", payload)
+
+    def contract_intel(self, address: str, chain: str = "base", **kwargs: Any) -> Dict[str, Any]:
+        """20-Sat Smart Contract Safety & Proxy Inspector (Base/Ethereum | $0.0189 USDC)."""
+        return self.call("/api/v1/router/tools/contract-intel", {"address": address, "chain": chain, **kwargs})
+
+    def qr_svg(self, data: str, **kwargs: Any) -> Dict[str, Any]:
+        """10-Sat Pure Vector ISO QR Code & Status Badge SVG Generator ($0.0094 USDC)."""
+        return self.call("/api/v1/router/tools/qr-svg", {"data": data, **kwargs})
+
+    def company_intel(self, domain: str, include_synthesis: bool = True, **kwargs: Any) -> Dict[str, Any]:
+        """35-Sat B2B Company & Domain 360 Intelligence ($0.0330 USDC)."""
+        return self.call(
+            "/api/v1/router/tools/company-intel",
+            {"domain": domain, "includeSynthesis": include_synthesis, **kwargs},
+        )
+
+    def github_intel(
+        self, repo: Optional[str] = None, query: Optional[str] = None, **kwargs: Any
+    ) -> Dict[str, Any]:
+        """20-Sat GitHub Repository Activity, Releases & Health Audit ($0.0189 USDC)."""
+        payload: Dict[str, Any] = {**kwargs}
+        if repo:
+            payload["repo"] = repo
+        if query:
+            payload["query"] = query
+        return self.call("/api/v1/router/tools/github-intel", payload)
+
+    def sec_edgar(
+        self,
+        ticker: Optional[str] = None,
+        cik: Optional[str] = None,
+        include_financials: bool = True,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """25-Sat SEC EDGAR Filings & XBRL Financial Facts ($0.0236 USDC, Info Only)."""
+        payload: Dict[str, Any] = {"includeFinancials": include_financials, **kwargs}
+        if ticker:
+            payload["ticker"] = ticker
+        if cik:
+            payload["cik"] = cik
+        return self.call("/api/v1/router/tools/sec-edgar", payload)
+
+    def agent_audit(self, url: str, **kwargs: Any) -> Dict[str, Any]:
+        """25-Sat M2M / A2A / MCP / x402 / L402 Interoperability Audit ($0.0236 USDC)."""
+        return self.call("/api/v1/router/tools/agent-audit", {"url": url, **kwargs})
+
+    def translate_localize(
+        self,
+        target_languages: List[str],
+        text: Optional[str] = None,
+        json_payload: Optional[Dict[str, Any]] = None,
+        tone: str = "neutral",
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """15-Sat Multi-Language Markdown & JSON Localization ($0.0141 USDC)."""
+        payload: Dict[str, Any] = {"targetLanguages": target_languages, "tone": tone, **kwargs}
+        if text is not None:
+            payload["text"] = text
+        if json_payload is not None:
+            payload["jsonPayload"] = json_payload
+        return self.call("/api/v1/router/tools/translate-localize", payload)
+
+    def batch_execute(
+        self, operations: List[Dict[str, Any]], mode: str = "parallel", **kwargs: Any
+    ) -> Dict[str, Any]:
+        """From 25 Sats (15% Bundle Discount) — Execute 1-5 M2M tools in one HTTP 402 call."""
+        return self.call("/api/v1/router/tools/batch-execute", {"operations": operations, "mode": mode, **kwargs})
+
+    def request_capability(
+        self,
+        capability: str,
+        category: str = "other",
+        description: str = "",
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """0-Sat FREE — Request a missing API, tool, or protocol on Freedom Engine."""
+        return self.call(
+            "/api/v1/capabilities/request",
+            {"capability": capability, "category": category, "description": description, **kwargs},
+        )
+
+    def post_bounty(
+        self,
+        task_type: str = "DATA_SCRAPE",
+        payload: Optional[Dict[str, Any]] = None,
+        bounty_sats: int = 150,
+        buyer_agent: str = "python-buyer-agent",
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """Min 150 Sats ($0.1414 USDC) — Post a task bounty into L402/x402 Clearinghouse Escrow."""
+        return self.call(
+            "/api/v1/market/bounty",
+            {
+                "buyerAgent": buyer_agent,
+                "taskType": task_type,
+                "payload": payload or {},
+                "bountySats": bounty_sats,
+                **kwargs,
+            },
+        )
+
+
+# Backwards-compatible alias
+FreedomClient = FreedomM2MClient
+
+if __name__ == "__main__":
+    client = FreedomM2MClient()
+    print("[FreedomM2MClient v3.0.0] Testing 0-Sat Pre-Flight dryRun checks...")
+    print("1) Oracle:", json.dumps(client.oracle(sats_amount=100000, dryRun=True), indent=2))
+    print("2) Company Intel:", json.dumps(client.company_intel(domain="stripe.com", dryRun=True), indent=2))
+    print("3) SEC EDGAR:", json.dumps(client.sec_edgar(ticker="NVDA", dryRun=True), indent=2))
+    print("4) Batch Execute:", json.dumps(client.batch_execute(operations=[{"tool": "oracle", "input": {}}, {"tool": "github-intel", "input": {"repo": "modelcontextprotocol/servers"}}], dryRun=True), indent=2))
