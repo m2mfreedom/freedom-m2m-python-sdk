@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "freedom-m2m"
-version = "3.3.0"
-description = "Official Python SDK for Freedom Engine M2M Gateway (https://m2mfreedom.com) — 76 HTTP 402 AI Tools starting at $0.001 USDC Micro-Tier on Coinbase CDP Base Bazaar & L402 Lightning + 5-25% Loyalty Cashback: Price Tick, TX Simulate eth_call, Batch .base.eth/ENS, DEX Quote, Wallet Balances, Honeypot Guard, Base Multi-DEX Arb, Micro-LLM, Polymarket, DeFi Yield, Funding Rates & 120B LLM."
+version = "3.4.0"
+description = "Official Python SDK for Freedom Engine M2M Gateway (https://m2mfreedom.com) — 84 HTTP 402 AI Tools starting at $0.001 USDC Micro-Tier on Coinbase CDP Base Bazaar & L402 Lightning + Wave 2 Virtuals ERC-8183 ACP Evaluator, Agent Trust/Sybil Score, Ephemeral RAM Upload, Fact Verifier, URL-to-Markdown, Polymarket vs Kalshi Arb, x402 Health & Macro/SEC EDGAR."
 readme = "README.md"
 license = { text = "MIT" }
 authors = [

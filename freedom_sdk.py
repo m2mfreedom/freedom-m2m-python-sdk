@@ -620,6 +620,89 @@ class FreedomM2MClient:
             payload["system"] = system
         return self.call("/api/v1/router/tools/micro-llm", payload)
 
+    def acp_evaluate(
+        self,
+        specification: str,
+        deliverable: Any,
+        fmt: str = "any",
+        required_fields: Optional[List[str]] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """10-Sat Neutral ERC-8183 ACP Deliverable Evaluator ($0.0094 USDC)."""
+        payload: Dict[str, Any] = {
+            "specification": specification,
+            "deliverable": deliverable,
+            "format": fmt,
+            **kwargs,
+        }
+        if required_fields:
+            payload["requiredFields"] = required_fields
+        return self.call("/api/v1/router/tools/acp-evaluate", payload)
+
+    def agent_trust(self, address: str, chain: Optional[str] = None, **kwargs: Any) -> Dict[str, Any]:
+        """8-Sat Agent & Wallet Trust / Sybil / OFAC Risk Score ($0.0075 USDC)."""
+        payload: Dict[str, Any] = {"address": address, **kwargs}
+        if chain:
+            payload["chain"] = chain
+        return self.call("/api/v1/router/tools/agent-trust", payload)
+
+    def temp_upload(
+        self,
+        content: Any,
+        content_type: str = "application/json",
+        ttl_minutes: int = 1440,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """5-Sat Ephemeral RAM-Only Payload/Artifact Hosting TTL <= 24h ($0.0050 USDC)."""
+        return self.call(
+            "/api/v1/router/tools/temp-upload",
+            {"content": content, "contentType": content_type, "ttlMinutes": ttl_minutes, **kwargs},
+        )
+
+    def fact_verify(
+        self,
+        claim: str,
+        urls: Optional[List[str]] = None,
+        source_text: Optional[str] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """10-Sat Anti-Hallucination Fact & Citation Verifier ($0.0094 USDC)."""
+        payload: Dict[str, Any] = {"claim": claim, **kwargs}
+        if urls:
+            payload["urls"] = urls
+        if source_text:
+            payload["sourceText"] = source_text
+        return self.call("/api/v1/router/tools/fact-verify", payload)
+
+    def url_to_md(self, url: str, max_chars: int = 12000, include_links: bool = True, **kwargs: Any) -> Dict[str, Any]:
+        """4-Sat Clean Web-to-Markdown Context Reader ($0.0040 USDC)."""
+        return self.call(
+            "/api/v1/router/tools/url-to-md",
+            {"url": url, "maxChars": max_chars, "includeLinks": include_links, **kwargs},
+        )
+
+    def prediction_arb(
+        self, query: Optional[str] = None, min_spread_pct: float = 1.0, limit: int = 8, **kwargs: Any
+    ) -> Dict[str, Any]:
+        """10-Sat Cross-Venue Prediction Arb: Polymarket vs Kalshi ($0.0094 USDC)."""
+        payload: Dict[str, Any] = {"minSpreadPct": min_spread_pct, "limit": limit, **kwargs}
+        if query:
+            payload["query"] = query
+        return self.call("/api/v1/router/tools/prediction-arb", payload)
+
+    def x402_health(self, url: str, method: str = "POST", **kwargs: Any) -> Dict[str, Any]:
+        """3-Sat x402 / L402 Endpoint Uptime & Header Oracle ($0.0030 USDC)."""
+        return self.call("/api/v1/router/tools/x402-health", {"url": url, "method": method, **kwargs})
+
+    def macro_calendar(
+        self, mode: str = "all", ticker: Optional[str] = None, limit: int = 8, **kwargs: Any
+    ) -> Dict[str, Any]:
+        """8-Sat Macro Calendar (FOMC/CPI/NFP), Market Benchmarks & SEC EDGAR ($0.0075 USDC)."""
+        payload: Dict[str, Any] = {"mode": mode, "limit": limit, **kwargs}
+        if ticker:
+            payload["ticker"] = ticker
+        return self.call("/api/v1/router/tools/macro-calendar", payload)
+
     def request_capability(
         self,
         capability: str,
