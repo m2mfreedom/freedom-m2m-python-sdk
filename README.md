@@ -1,6 +1,6 @@
-# ⚡ `freedom-m2m` (v3.0.0) — Official Python SDK for Freedom Engine M2M Gateway
+# ⚡ `freedom-m2m` (v3.6.0) — Official Python SDK for Freedom Engine M2M Gateway
 
-Zero-registration, pay-per-request HTTP 402 (`x402` Base/Solana/Polygon/Arbitrum USDC, `L402` Bitcoin Lightning, OpenAI Drop-In `/v1/chat/completions` + `/v1/embeddings`, and `0ms` Prepaid Session Passes) SDK for **53 AI Agent Tools** (LangChain, CrewAI, AutoGen, LlamaIndex, and custom autonomous bots).
+Zero-registration, pay-per-request HTTP 402 (`x402` Base/Solana/Polygon/Arbitrum USDC, `L402` Bitcoin Lightning, OpenAI Drop-In `/v1/chat/completions` + `/v1/embeddings`, and `0ms` Prepaid Session Passes) SDK for **92 AI Agent Tools** (LangChain, CrewAI, AutoGen, LlamaIndex, and custom autonomous bots).
 
 ## Installation
 
@@ -41,11 +41,63 @@ res = ai.chat.completions.create(
 print(res.choices[0].message.content)
 ```
 
+## Non-Custodial Safe Swap & Cross-Chain Bridge Router
+
+Prepare ready-to-sign token swaps across **Base, Ethereum, Arbitrum, Optimism, Polygon, and Solana** and cross-chain transfers between EVM networks and Solana. Freedom Engine never holds funds or private keys: it performs automated sanctions/AML screening (Chainalysis Oracle, GoPlus, OFAC SDN), honeypot token verification, exact-amount ERC-20 approvals (no unlimited `MAX_UINT256`), and a `1.5%` slippage ceiling before returning unsigned transaction data for local signing.
+
+### Transparent Fee Schedule
+- **Same-Chain Swaps (`swap_build`):** `5 Sats` (`$0.005 USDC`) API build fee + **`0.45%`** (`45 bps`) protocol fee included in the quote.
+- **Cross-Chain Bridges (`bridge_build`):** `8 Sats` (`$0.0075 USDC`) API build fee + **`0.50%`** (`50 bps`) protocol fee included in the quote.
+- **Pre-Flight Check (`dryRun=True`) & Settlement Status (`swap_status`):** **FREE (`0 Sats`)**.
+- *Benchmark:* Standard retail wallet swap interfaces typically charge `0.85%–0.875%` without programmatic API/MCP integration or automated pre-trade AML and honeypot screening. Full guide: [m2mfreedom.com/tools/non-custodial-swap-bridge-router](https://m2mfreedom.com/tools/non-custodial-swap-bridge-router) • Terms: [m2mfreedom.com/legal#swap-router](https://m2mfreedom.com/legal#swap-router).
+
+```python
+from freedom_sdk import FreedomM2MClient
+
+client = FreedomM2MClient(m2m_pass="m2m-pass-your-token-here")
+
+# 1. Free dry-run pre-flight check (0 Sats)
+preview = client.swap_build(
+    sell_token="USDC",
+    buy_token="ETH",
+    amount=25,
+    user_address="0xYourEvmWalletAddress",
+    chain="base",
+    dryRun=True,
+)
+
+# 2. Request unsigned calldata (5 Sats + 0.45% protocol fee)
+swap_tx = client.swap_build(
+    sell_token="USDC",
+    buy_token="ETH",
+    amount=25,
+    user_address="0xYourEvmWalletAddress",
+    chain="base",
+    slippage_bps=50,
+)
+# Sign swap_tx["approval"] (exact amount) and swap_tx["tx"] locally with web3.py / eth-account
+
+# 3. Cross-chain bridge (Base USDC -> Solana USDC, same-owner policy, 8 Sats + 0.50%)
+bridge_tx = client.bridge_build(
+    from_chain="base",
+    to_chain="solana",
+    amount=25,
+    user_address="0xYourEvmWalletAddress",
+    recipient="YourSolanaWalletAddress",
+)
+
+# 4. Track cross-chain bridge status at zero cost (0 Sats)
+status = client.swap_status(provider="relay", request_id="0x...")
+```
+
 ## Stipulated Pricing (100/100 Atomic SLA — 0 Sats Charged on Pre-Flight Error)
 
 | Method | Endpoint | Cost (Sats) | Cost (USDC) |
 | :--- | :--- | :---: | :---: |
 | `client.oracle()` | `POST /api/v1/router/tools/oracle` | **5 Sats** | **~$0.0047 USDC** |
+| `client.swap_build()` | `POST /api/v1/router/tools/swap-build` | **5 Sats + 0.45%** | **~$0.005 USDC + 0.45%** |
+| `client.bridge_build()` | `POST /api/v1/router/tools/bridge-build` | **8 Sats + 0.50%** | **~$0.0075 USDC + 0.50%** |
+| `client.swap_status()` | `GET /api/v1/router/tools/swap-status` | **FREE (0 Sats)** | **$0.00 USDC** |
 | `client.embeddings()` | `POST /api/v1/router/tools/embeddings` (`/v1/embeddings`) | **10 Sats** | **~$0.0094 USDC** |
 | `client.llm()` | `POST /api/v1/router/tools/llm` (`/v1/chat/completions`) | **10 Sats** | **~$0.0094 USDC** |
 | `client.web_search()` | `POST /api/v1/router/tools/search` | **10 Sats** | **~$0.0094 USDC** |
