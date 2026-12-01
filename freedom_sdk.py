@@ -703,6 +703,89 @@ class FreedomM2MClient:
             payload["ticker"] = ticker
         return self.call("/api/v1/router/tools/macro-calendar", payload)
 
+    def lead_enrich(
+        self, domain: str, include_ai_summary: bool = True, **kwargs: Any
+    ) -> Dict[str, Any]:
+        """15-Sat B2B Domain & Tech Stack Lead Enrichment (Zero personal PII, $0.0141 USDC)."""
+        return self.call(
+            "/api/v1/router/tools/lead-enrich",
+            {"domain": domain, "includeAiSummary": include_ai_summary, **kwargs},
+        )
+
+    def viral_copy_engine(
+        self,
+        topic: str,
+        platform: str = "x",
+        tone: str = "builder",
+        language: str = "en",
+        variants: int = 3,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """10-Sat Algorithmic Viral Copy & Hook Engine for X/Farcaster/LinkedIn/TG ($0.0094 USDC)."""
+        return self.call(
+            "/api/v1/router/tools/viral-copy-engine",
+            {"topic": topic, "platform": platform, "tone": tone, "language": language, "variants": variants, **kwargs},
+        )
+
+    def flight_status_live(
+        self,
+        mode: Optional[str] = None,
+        flight: Optional[str] = None,
+        airport: Optional[str] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """8-Sat Live ADS-B Flight Telemetry, FAA Delays & NOAA Weather ($0.0075 USDC)."""
+        payload: Dict[str, Any] = {**kwargs}
+        if mode:
+            payload["mode"] = mode
+        if flight:
+            payload["flight"] = flight
+        if airport:
+            payload["airport"] = airport
+        return self.call("/api/v1/router/tools/flight-status-live", payload)
+
+    def trivia_daily_feed(
+        self,
+        count: int = 5,
+        category: str = "any",
+        difficulty: str = "any",
+        language: str = "en",
+        include_answers: bool = True,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """5-Sat Verified Trivia & Quiz Feed for Bots ($0.0047 USDC)."""
+        return self.call(
+            "/api/v1/router/tools/trivia-daily-feed",
+            {
+                "count": count,
+                "category": category,
+                "difficulty": difficulty,
+                "language": language,
+                "includeAnswers": include_answers,
+                **kwargs,
+            },
+        )
+
+    def macro_nutrition_api(
+        self,
+        barcode: Optional[str] = None,
+        meal: Optional[str] = None,
+        image_url: Optional[str] = None,
+        image_base64: Optional[str] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """10-Sat Barcode, Meal Text & Zero-Residue Photo Macro Nutrition ($0.0094 USDC)."""
+        payload: Dict[str, Any] = {**kwargs}
+        if barcode:
+            payload["barcode"] = barcode
+        if meal:
+            payload["meal"] = meal
+        if image_url:
+            payload["imageUrl"] = image_url
+        if image_base64:
+            payload["imageBase64"] = image_base64
+        return self.call("/api/v1/router/tools/macro-nutrition-api", payload)
+
     def request_capability(
         self,
         capability: str,
