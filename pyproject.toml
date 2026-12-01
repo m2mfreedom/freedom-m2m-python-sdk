@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "freedom-m2m"
-version = "3.5.0"
-description = "Official Python SDK for Freedom Engine M2M Gateway (https://m2mfreedom.com) — 89 HTTP 402 AI Tools starting at $0.001 USDC Micro-Tier on Coinbase CDP Base Bazaar & L402 Lightning + Wave 3 Zero-PII B2B Lead Enrich, Viral Copy Engine, Live ADS-B Flight/FAA Delays, Trivia Daily Feed & Macro Nutrition + Wave 2 Virtuals ERC-8183 ACP Evaluator & Agent Trust."
+version = "3.6.0"
+description = "Official Python SDK for Freedom Engine M2M Gateway (https://m2mfreedom.com) — 92 HTTP 402 AI Tools starting at $0.001 USDC Micro-Tier on Coinbase CDP Base Bazaar & L402 Lightning + Wave 4 Non-Custodial Safe Swap & Bridge Router [AML/OFAC Guarded] + Wave 3 B2B/Aviation/Nutrition + Wave 2 ACP Evaluator."
 readme = "README.md"
 license = { text = "MIT" }
 authors = [

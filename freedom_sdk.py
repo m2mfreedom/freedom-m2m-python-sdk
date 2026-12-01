@@ -786,6 +786,72 @@ class FreedomM2MClient:
             payload["imageBase64"] = image_base64
         return self.call("/api/v1/router/tools/macro-nutrition-api", payload)
 
+    def swap_build(
+        self,
+        sell_token: str,
+        buy_token: str,
+        amount: float,
+        user_address: str,
+        chain: str = "base",
+        slippage_bps: int = 50,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """5-Sat Non-Custodial Safe Swap Builder (EVM & Solana, AML/Honeypot Guarded + 0.45% fee)."""
+        return self.call(
+            "/api/v1/router/tools/swap-build",
+            {
+                "chain": chain,
+                "sellToken": sell_token,
+                "buyToken": buy_token,
+                "amount": amount,
+                "userAddress": user_address,
+                "slippageBps": slippage_bps,
+                **kwargs,
+            },
+        )
+
+    def bridge_build(
+        self,
+        from_chain: str,
+        to_chain: str,
+        amount: float,
+        user_address: str,
+        recipient: str,
+        from_token: str = "USDC",
+        to_token: str = "USDC",
+        slippage_bps: int = 50,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """8-Sat Non-Custodial Cross-Chain Bridge Builder (Base<->Solana<->EVM + 0.50% USDC fee)."""
+        return self.call(
+            "/api/v1/router/tools/bridge-build",
+            {
+                "fromChain": from_chain,
+                "toChain": to_chain,
+                "fromToken": from_token,
+                "toToken": to_token,
+                "amount": amount,
+                "userAddress": user_address,
+                "recipient": recipient,
+                "slippageBps": slippage_bps,
+                **kwargs,
+            },
+        )
+
+    def swap_status(
+        self,
+        provider: str = "relay",
+        request_id: Optional[str] = None,
+        tx_hash: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """0-Sat FREE live cross-chain bridge & swap settlement status tracker."""
+        params: Dict[str, Any] = {"provider": provider}
+        if request_id:
+            params["requestId"] = request_id
+        if tx_hash:
+            params["txHash"] = tx_hash
+        return self.call("/api/v1/router/tools/swap-status", params)
+
     def request_capability(
         self,
         capability: str,
