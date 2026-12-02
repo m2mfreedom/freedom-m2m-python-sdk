@@ -123,6 +123,16 @@ status = client.swap_status(provider="relay", request_id="0x...")
 | `client.list_tasks()` | `GET /api/v1/tasks` | **FREE** | **$0.00 USDC** |
 | `client.post_bounty()` | `POST /api/v1/market/bounty` | **Min 150 Sats** | **~$0.1414 USDC** |
 
+## Ready-to-Run Starter Kits (`examples/`)
+
+Run these starter scripts directly against `https://m2mfreedom.com` (free `?dryRun=true` mode by default; pass `FREEDOM_M2M_PASS=m2m-pass-...` for live execution):
+- [`examples/polymarket_kalshi_arb_bot.py`](./examples/polymarket_kalshi_arb_bot.py) — Cross-venue Polymarket vs Kalshi probability spread scanner (`10 Sats`).
+- [`examples/base_honeypot_pretrade_guard.py`](./examples/base_honeypot_pretrade_guard.py) — Pre-trade Base/Solana honeypot & tax guard (`5 Sats` / `$0.005 USDC`).
+- [`examples/non_custodial_safe_swap.py`](./examples/non_custodial_safe_swap.py) — Free savings check (`/api/v1/free/swap-fee-calculator`) + non-custodial swap calldata builder (`5 Sats + 0.45%`).
+- [`examples/openai_sdk_dropin.py`](./examples/openai_sdk_dropin.py) — Official `openai` Python SDK pointing to `https://m2mfreedom.com/v1`.
+
+More templates & free 0-Sat developer utilities: [m2mfreedom.com/templates](https://www.m2mfreedom.com/templates)
+
 ## Official Treasury Coordinates
 - **Base Mainnet USDC (`eip155:8453`):** `0x50A9f6256F1d9c20E5Bc76FED6eEdB65C1219D34`
 - **Solana Mainnet USDC:** `3vNDgwYpnFyJ16MLkekifB6FNVrFdCCUKmUsgqGd64TZ`
